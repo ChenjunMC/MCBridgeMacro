@@ -1,0 +1,98 @@
+MCBridgeMacro License 1.0
+Copyright (c) 2026 ChenjunMC (https://github.com/ChenjunMC/MCBridgeMacro)
+All rights reserved.
+
+原创作者：ChenjunMC
+原仓库地址：https://github.com/ChenjunMC/MCBridgeMacro
+
+【中文说明】
+
+本协议适用于 MCBridgeMacro 项目的程序、源代码、文档及相关文件（以下统称“本作品”）。
+在遵守以下条款的前提下，授权任何人免费使用、复制、修改、合并、发布和分发本作品及其修改版：
+
+1. 允许使用与修改
+   任何人可以出于个人学习、单机或自建服务器游戏等用途使用、修改本作品，
+   也可以将修改后的版本免费分享给他人。
+
+2. 必须保留原作者署名（原作标记）
+   本作品的所有副本以及基于本作品的修改版，必须：
+   a) 保留本版权声明与本协议全文，不得删除或修改；
+   b) 在 README、关于页面或同等显著位置注明：
+      “本作品基于 MCBridgeMacro（原创作者：ChenjunMC）制作”，
+      并附上原仓库链接 https://github.com/ChenjunMC/MCBridgeMacro ；
+   c) 若对原作品做了修改，需明确说明已做修改，但不得暗示原作者对修改版背书。
+   你可以署上自己的名字作为修改者，但不得去除、隐藏或替换原作者署名。
+
+3. 禁止倒卖与付费分发
+   未经原作者 ChenjunMC 书面许可，不得：
+   a) 出售、倒卖、拍卖本作品或其修改版；
+   b) 将本作品或其修改版作为付费商品、付费下载、会员专属内容、
+      付费服务的一部分进行分发或收费；
+   c) 以本作品或其修改版直接或间接索取任何形式的费用或利益。
+   简而言之：可以免费使用、可以改、可以免费分享，但不能拿去卖钱。
+
+4. 分发要求
+   分发本作品或其修改版时，必须一并附带本协议；修改版必须以相同协议发布，
+   不得附加限制他人权利或额外收费的条款。
+
+5. 终止
+   任何违反本协议的行为将自动终止你依据本协议获得的一切权利。
+   如需商业合作或获得例外授权，请联系原作者。
+
+6. 免责声明
+   本作品按“现状”提供，不附带任何明示或默示的担保，包括但不限于适销性、
+   特定用途适用性和不侵权的担保。因使用或无法使用本作品所造成的任何直接或
+   间接损失（包括但不限于游戏账号封禁、数据丢失、设备损坏）均由使用者自行承担，
+   原作者不承担任何责任。在公共服务器使用本作品可能违反服务器规则，请自行判断并承担后果。
+
+---
+
+MCBridgeMacro License 1.0 (English)
+Copyright (c) 2026 ChenjunMC (https://github.com/ChenjunMC/MCBridgeMacro)
+All rights reserved.
+
+Original author: ChenjunMC
+Original repository: https://github.com/ChenjunMC/MCBridgeMacro
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Work"), to deal in the
+Work without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, and/or sublicense copies of the Work and
+modified versions, subject to the following conditions:
+
+1. Attribution (Original Author Notice)
+   All copies and modified versions of the Work must:
+   a) retain this copyright notice and this license text without modification;
+   b) prominently state "Based on MCBridgeMacro (original author: ChenjunMC)"
+      with a link to https://github.com/ChenjunMC/MCBridgeMacro in the README,
+      about page, or equivalent location;
+   c) clearly indicate if changes were made, without implying endorsement by the
+      original author.
+   You may add your own name as a modifier, but you may not remove, hide, or
+   replace the original author's attribution.
+
+2. No Resale or Paid Distribution
+   Without the prior written permission of the original author (ChenjunMC), you may NOT:
+   a) sell, resell, or auction the Work or any modified version;
+   b) distribute the Work or any modified version as a paid product, behind a
+      paywall, as members-only content, or as part of a paid service;
+   c) charge any fee or receive any consideration, directly or indirectly, for
+      the Work or any modified version.
+   In short: free to use, free to modify, free to share, but not for sale.
+
+3. Distribution
+   Any distribution of the Work or a modified version must include this license.
+   Modified versions must be distributed under the same license, without
+   additional terms that restrict the rights granted here or impose fees.
+
+4. Termination
+   Any violation of this license automatically terminates all rights granted
+   to you under this license. For commercial licensing or exceptions, contact
+   the original author.
+
+5. Disclaimer
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS BE LIABLE
+   FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN
+   CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.

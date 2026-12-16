@@ -1,0 +1,12 @@
+# 运行产物
+profiles/
+*.log
+*.tmp
+
+# 调试构建
+mcbridge_debug.exe
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
