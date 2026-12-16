@@ -24,11 +24,19 @@ const (
 	opWait
 )
 
+const (
+	// defaultTapMs 默认按键时长：需大于 1 tick(50ms)，保证 1.8.9 这类按 tick 轮询按键的游戏一定能读到
+	defaultTapMs = 60
+	// defaultClickMs 默认鼠标点击按住时长，原因同上（1.8.9 在 tick 里用 Mouse.isButtonDown 轮询）
+	defaultClickMs = 60
+)
+
 type macroStep struct {
 	kind int
 	key  string
 	scan uint16
 	ext  bool
+	vk   uint16
 	ms   int
 	x, y float64
 	line int
@@ -88,16 +96,16 @@ func parseMacro(text string) ([]macroStep, error) {
 			if op == "up" {
 				kind = opUp
 			}
-			steps = append(steps, macroStep{kind: kind, key: name, scan: kd.scan, ext: kd.ext, line: lineNo})
+			steps = append(steps, macroStep{kind: kind, key: name, scan: kd.scan, ext: kd.ext, vk: kd.vk, line: lineNo})
 		case "tap":
 			if len(rest) < 1 {
-				return nil, fmt.Errorf("第 %d 行：tap 后面要跟按键名，例如 tap SPACE 40", lineNo)
+				return nil, fmt.Errorf("第 %d 行：tap 后面要跟按键名，例如 tap SPACE 60", lineNo)
 			}
 			kd, name, err := lookupKey(rest[0])
 			if err != nil {
 				return nil, fmt.Errorf("第 %d 行：%v", lineNo, err)
 			}
-			ms := 40
+			ms := defaultTapMs
 			if len(rest) >= 2 {
 				n, err := strconv.Atoi(rest[1])
 				if err != nil || n < 0 || n > 5000 {
@@ -105,15 +113,25 @@ func parseMacro(text string) ([]macroStep, error) {
 				}
 				ms = n
 			}
-			steps = append(steps, macroStep{kind: opTap, key: name, scan: kd.scan, ext: kd.ext, ms: ms, line: lineNo})
-		case "rclick", "rc":
-			steps = append(steps, macroStep{kind: opRClick, line: lineNo})
+			steps = append(steps, macroStep{kind: opTap, key: name, scan: kd.scan, ext: kd.ext, vk: kd.vk, ms: ms, line: lineNo})
+		case "rclick", "rc", "lclick", "lc":
+			hold := defaultClickMs
+			if len(rest) >= 1 {
+				n, err := strconv.Atoi(rest[0])
+				if err != nil || n < 0 || n > 5000 {
+					return nil, fmt.Errorf("第 %d 行：%s 的按住时长 %q 无效（0~5000 毫秒，默认 %d）", lineNo, op, rest[0], defaultClickMs)
+				}
+				hold = n
+			}
+			kind := opRClick
+			if op == "lclick" || op == "lc" {
+				kind = opLClick
+			}
+			steps = append(steps, macroStep{kind: kind, ms: hold, line: lineNo})
 		case "rhold":
 			steps = append(steps, macroStep{kind: opRDown, line: lineNo})
 		case "rup":
 			steps = append(steps, macroStep{kind: opRUp, line: lineNo})
-		case "lclick", "lc":
-			steps = append(steps, macroStep{kind: opLClick, line: lineNo})
 		case "turn":
 			if len(rest) < 1 {
 				return nil, fmt.Errorf("第 %d 行：turn 后面要跟角度，例如 turn 180（正数向右转）", lineNo)
@@ -225,7 +243,7 @@ func (e *Engine) releaseAll() {
 	e.held = make(map[string]keyDef)
 	e.mu.Unlock()
 	for _, kd := range held {
-		_ = keyEvent(kd.scan, kd.ext, true)
+		_ = keyEvent(kd.vk, kd.scan, kd.ext, true)
 	}
 	_ = mouseFlagEvent(mouseeventfRightUp)
 	_ = mouseFlagEvent(mouseeventfLeftUp)
@@ -268,28 +286,28 @@ done:
 func (e *Engine) exec(s macroStep, stopCh chan struct{}) error {
 	switch s.kind {
 	case opDown:
-		if err := keyEvent(s.scan, s.ext, false); err != nil {
+		if err := keyEvent(s.vk, s.scan, s.ext, false); err != nil {
 			return err
 		}
 		e.mu.Lock()
-		e.held[s.key] = keyDef{s.scan, s.ext}
+		e.held[s.key] = keyDef{s.scan, s.ext, s.vk}
 		e.mu.Unlock()
 	case opUp:
-		if err := keyEvent(s.scan, s.ext, true); err != nil {
+		if err := keyEvent(s.vk, s.scan, s.ext, true); err != nil {
 			return err
 		}
 		e.mu.Lock()
 		delete(e.held, s.key)
 		e.mu.Unlock()
 	case opTap:
-		if err := keyEvent(s.scan, s.ext, false); err != nil {
+		if err := keyEvent(s.vk, s.scan, s.ext, false); err != nil {
 			return err
 		}
 		e.mu.Lock()
-		e.held[s.key] = keyDef{s.scan, s.ext}
+		e.held[s.key] = keyDef{s.scan, s.ext, s.vk}
 		e.mu.Unlock()
 		err := sleepMs(s.ms, stopCh)
-		_ = keyEvent(s.scan, s.ext, true)
+		_ = keyEvent(s.vk, s.scan, s.ext, true)
 		e.mu.Lock()
 		delete(e.held, s.key)
 		e.mu.Unlock()
@@ -300,12 +318,16 @@ func (e *Engine) exec(s macroStep, stopCh chan struct{}) error {
 		if err := mouseFlagEvent(mouseeventfRightDown); err != nil {
 			return err
 		}
-		return mouseFlagEvent(mouseeventfRightUp)
+		err := sleepMs(s.ms, stopCh)
+		_ = mouseFlagEvent(mouseeventfRightUp)
+		return err
 	case opLClick:
 		if err := mouseFlagEvent(mouseeventfLeftDown); err != nil {
 			return err
 		}
-		return mouseFlagEvent(mouseeventfLeftUp)
+		err := sleepMs(s.ms, stopCh)
+		_ = mouseFlagEvent(mouseeventfLeftUp)
+		return err
 	case opRDown:
 		return mouseFlagEvent(mouseeventfRightDown)
 	case opRUp:

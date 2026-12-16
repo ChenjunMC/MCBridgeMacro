@@ -39,18 +39,20 @@ type Profile struct {
 }
 
 var (
-	versions    = []string{"1.8.9", "1.12.2", "1.16.5", "1.20.1", "1.21.x", "通用"}
-	profiles    = map[string]*Profile{}
-	curVer      = versions[0]
-	loading     bool
-	lastPreset  = 0
-	startVKAtom int32
-	stopVKAtom  int32
-	hotkeyCh    = make(chan int, 8)
-	logMu       sync.Mutex
-	logBuf      strings.Builder
-	ui          = &UI{}
-	engine      = &Engine{}
+	versions     = []string{"1.8.9", "1.12.2", "1.16.5", "1.20.1", "1.21.x", "通用"}
+	profiles     = map[string]*Profile{}
+	curVer       = versions[0]
+	loading      bool
+	lastPreset   = 0
+	pendingStart int32
+	startSeq     int32
+	startVKAtom  int32
+	stopVKAtom   int32
+	hotkeyCh     = make(chan int, 8)
+	logMu        sync.Mutex
+	logBuf       strings.Builder
+	ui           = &UI{}
+	engine       = &Engine{}
 )
 
 func exeDir() string {
@@ -244,13 +246,18 @@ func onVersionChanged() {
 	if loading || ui.verCB == nil {
 		return
 	}
-	newV := versions[ui.verCB.CurrentIndex()]
+	idx := ui.verCB.CurrentIndex()
+	if idx < 0 || idx >= len(versions) {
+		return
+	}
+	newV := versions[idx]
 	if newV == curVer {
 		return
 	}
 	saveCurrentToProfile()
 	writeProfile(curVer)
 	applyProfileToUI(newV)
+	writeProfile(newV)
 	appendLog("已切换版本配置：" + newV + "（保存于 profiles/" + newV + ".json）")
 }
 
@@ -301,8 +308,12 @@ func onResetPreset() {
 
 func doStart() {
 	if engine.IsRunning() {
+		appendLog("宏正在运行，请先停止（或按停止键）")
 		return
 	}
+	// 清掉任何排队中的“按钮倒计时开始”
+	atomic.StoreInt32(&pendingStart, 0)
+	atomic.AddInt32(&startSeq, 1)
 	steps, err := parseMacro(ui.stepsTE.Text())
 	if err != nil {
 		_ = walk.MsgBox(ui.mw, "宏格式错误", err.Error(), walk.MsgBoxIconWarning)
@@ -323,8 +334,36 @@ func doStart() {
 	}
 }
 
+// requestStartFromButton 点「开始」按钮时先倒计时 2 秒，留时间把焦点切回游戏窗口。
+// 用热键启动时直接调用 doStart（此时游戏窗口本来就在前台）。
+func requestStartFromButton() {
+	if engine.IsRunning() {
+		appendLog("宏正在运行，请先按停止键或点「停止」")
+		return
+	}
+	if !atomic.CompareAndSwapInt32(&pendingStart, 0, 1) {
+		return
+	}
+	seq := atomic.AddInt32(&startSeq, 1)
+	appendLog("2 秒后开始执行，请立刻切回 Minecraft 窗口…")
+	go func() {
+		time.Sleep(2 * time.Second)
+		if atomic.LoadInt32(&startSeq) != seq || !atomic.CompareAndSwapInt32(&pendingStart, 1, 0) {
+			return
+		}
+		if ui.mw != nil {
+			ui.mw.Synchronize(func() { doStart() })
+		}
+	}()
+}
+
 func doStop() {
 	if !engine.IsRunning() {
+		if atomic.CompareAndSwapInt32(&pendingStart, 1, 0) {
+			atomic.AddInt32(&startSeq, 1)
+			appendLog("已取消即将开始的宏")
+			return
+		}
 		appendLog("当前没有在运行")
 		return
 	}
@@ -461,7 +500,7 @@ func main() {
 			Composite{
 				Layout: HBox{},
 				Children: []Widget{
-					PushButton{Text: "开始", MinSize: Size{Width: 90}, OnClicked: func() { doStart() }},
+					PushButton{Text: "开始", MinSize: Size{Width: 90}, OnClicked: func() { requestStartFromButton() }},
 					PushButton{Text: "停止", MinSize: Size{Width: 90}, OnClicked: func() { doStop() }},
 					PushButton{Text: "保存配置", MinSize: Size{Width: 90}, OnClicked: func() {
 						saveCurrentToProfile()
@@ -484,6 +523,8 @@ func main() {
 
 	// 关闭窗口时松开所有按键，避免按键卡住
 	ui.mw.Closing().Attach(func(canceled *bool, reason walk.CloseReason) {
+		atomic.StoreInt32(&pendingStart, 0)
+		atomic.AddInt32(&startSeq, 1)
 		if engine.IsRunning() {
 			engine.Stop()
 		}
